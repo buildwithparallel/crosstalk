@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import threading
 import time
@@ -116,6 +117,34 @@ class DurablePathCacheTest(unittest.TestCase):
             cache.delete(destination_hash)
 
             self.assertIsNone(cache.load(destination_hash))
+
+
+class DurableStoreConnectionTest(unittest.TestCase):
+
+    def test_every_connection_is_closed(self):
+        opened = []
+        connect = sqlite3.connect
+
+        def tracking_connect(*args, **kwargs):
+            connection = connect(*args, **kwargs)
+            opened.append(connection)
+            return connection
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(sqlite3, "connect", tracking_connect):
+            queue = DurablePacketQueue(Path(directory) / "queue.sqlite3")
+            queue.enqueue(b"packet")
+            packet_id, _, _ = queue.next_ready(now=1e20)
+            queue.complete(packet_id)
+
+            cache = DurablePathCache(Path(directory) / "paths.sqlite3")
+            destination_hash = bytes.fromhex("11" * 16)
+            cache.save(destination_hash, [1.0, bytes(16), 1, 2.0, [], object(), bytes(32)])
+            cache.load(destination_hash)
+
+        self.assertTrue(opened)
+        for connection in opened:
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connection.execute("SELECT 1")
 
 
 class PersistentDestinationParsingTest(unittest.TestCase):

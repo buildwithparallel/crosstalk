@@ -16,9 +16,26 @@ import sqlite3
 import threading
 import time
 from collections import OrderedDict, deque
+from contextlib import contextmanager
 
 import RNS
 from RNS.Interfaces.Interface import Interface
+
+
+@contextmanager
+def sqlite_transaction(path):
+    """Run one SQLite transaction and close the connection afterwards.
+
+    sqlite3's own context manager only commits or rolls back. Closing the
+    connection releases the file handle, which Windows requires before the
+    database file can be moved or deleted.
+    """
+    connection = sqlite3.connect(path, timeout=10)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 class IridiumIMTCodec:
@@ -66,7 +83,7 @@ class DurablePacketQueue:
             )
 
     def _connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        return sqlite_transaction(self.path)
 
     def enqueue(self, payload):
         with self.lock, self._connect() as connection:
@@ -158,7 +175,7 @@ class DurablePathCache:
             )
 
     def _connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        return sqlite_transaction(self.path)
 
     def save(self, destination_hash, path_entry, recorded_at=None):
         recorded_at = time.time() if recorded_at is None else float(recorded_at)
