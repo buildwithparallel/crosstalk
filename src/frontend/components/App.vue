@@ -246,8 +246,8 @@
                                 </div>
                                 <div class="mt-1 text-xs text-[var(--ct-dim)]">0 turns this off. The shortest interval is 1 minute.</div>
                                 <div class="mt-1 text-xs text-[var(--ct-dim)]">
-                                    <span v-if="config.last_announced_at">Last announced {{ formatSecondsAgo(config.last_announced_at) }}</span>
-                                    <span v-else>Never announced</span>
+                                    <span v-if="config.last_announced_at">Last announce requested {{ formatSecondsAgo(config.last_announced_at) }}</span>
+                                    <span v-else>No announce requested</span>
                                 </div>
                             </div>
                             <div class="flex gap-x-1.5">
@@ -411,13 +411,13 @@ export default {
 
             try {
                 await window.axios.get(`/api/v1/announce`);
-                DialogUtils.toast("Announce sent to the network", "success");
+                DialogUtils.toast("Announce requested. The first one may take a while.", "success");
             } catch(e) {
                 DialogUtils.toast("Failed to announce", "error");
                 console.log(e);
             }
 
-            // fetch config so it updates last announced timestamp
+            // fetch config so it updates the last request timestamp
             await this.getConfig();
 
         },

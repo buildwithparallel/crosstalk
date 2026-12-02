@@ -1,5 +1,6 @@
 import json
 import unittest
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -28,7 +29,11 @@ class InterfaceStatsTest(unittest.IsolatedAsyncioTestCase):
             get_interface_stats=lambda: stats,
         )
 
-        with patch("crosstalk.web.run_app") as run_app:
+        with (
+            TemporaryDirectory() as public_dir,
+            patch("crosstalk.get_file_path", return_value=public_dir),
+            patch("crosstalk.web.run_app") as run_app,
+        ):
             crosstalk.run("127.0.0.1", 0, launch_browser=False)
 
         app = run_app.call_args.args[0]

@@ -1,12 +1,14 @@
 {
   "name": "crosstalk",
-  "version": "2.6.3",
+  "version": "2.6.4",
   "desktopName": "crosstalk",
   "description": "Field-focused Reticulum messaging with native Iridium IMT support",
   "author": "Build with Parallel",
   "repository": "https://github.com/buildwithparallel/crosstalk",
   "main": "electron/main.js",
   "scripts": {
+    "test": "node --test tests/*.cjs && python -m unittest discover -s tests",
+    "test:smoke": "python tests/release_smoke.py",
     "watch": "npm run build-frontend -- --watch",
     "build-frontend": "vite build",
     "build-backend": "python setup.py build",

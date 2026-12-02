@@ -45,14 +45,25 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements-release.txt
 
-      - name: Install dependencies
-        run: |
-          python -m pip install -r requirements.txt
-          npm ci
+      - name: Install locked Python dependencies
+        run: python -m pip install --no-deps -r requirements-release.txt
+
+      - name: Verify Python dependencies
+        run: python -m pip check
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run regression tests
+        run: npm test
 
       - name: Build Windows packages
         run: npm run dist
+
+      - name: Smoke-check the packaged backend
+        run: npm run test:smoke
 
       - name: Upload Windows packages
         uses: actions/upload-artifact@v4
@@ -95,6 +106,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements-release.txt
 
       - name: Verify runner architecture
         env:
@@ -102,13 +114,22 @@ jobs:
         run: |
           node -e "if (process.arch !== process.env.EXPECTED_ARCH) { console.error('Expected ' + process.env.EXPECTED_ARCH + ' runner, got ' + process.arch); process.exit(1); }"
 
-      - name: Install dependencies
+      - name: Install locked Python dependencies
         run: |
-          python -m pip install -r requirements.txt
-          npm ci
+          python -m pip install --no-deps -r requirements-release.txt
+          python -m pip check
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run regression tests
+        run: npm test
 
       - name: Build macOS package
         run: npm run dist
+
+      - name: Smoke-check the packaged backend
+        run: npm run test:smoke
 
       - name: Rename macOS package for clarity
         env:
@@ -150,14 +171,24 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements-release.txt
 
-      - name: Install dependencies
+      - name: Install locked Python dependencies
         run: |
-          python -m pip install -r requirements.txt
-          npm ci
+          python -m pip install --no-deps -r requirements-release.txt
+          python -m pip check
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run regression tests
+        run: npm test
 
       - name: Build Linux package
         run: npm run dist
+
+      - name: Smoke-check the packaged backend
+        run: npm run test:smoke
 
       - name: Normalize Linux package name
         run: |
@@ -186,6 +217,7 @@ jobs:
       - build_windows
       - build_macos
       - build_linux
+      - build_docker
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -245,7 +277,7 @@ jobs:
 
   build_docker:
     name: Container images
-    needs: validate_release
+    needs: [build_windows, build_macos, build_linux]
     runs-on: ubuntu-latest
     permissions:
       packages: write

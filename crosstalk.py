@@ -123,7 +123,7 @@ def is_interface_config_enabled(interface_config: dict) -> bool:
     return value in ("on", "yes", "true")
 
 
-def dump_interface_stats(payload):
+def dump_reticulum_json(payload):
     """Represent Reticulum's binary identifiers as hex strings in the API."""
     def encode_binary(value):
         if isinstance(value, bytes):
@@ -2272,7 +2272,7 @@ class Crosstalk:
 
             return web.json_response({
                 "interface_stats": interface_stats,
-            }, dumps=dump_interface_stats)
+            }, dumps=dump_reticulum_json)
 
         # get Reticulum infrastructure discovered from signed interface advertisements
         # serve recent rns log lines
@@ -2417,17 +2417,9 @@ class Crosstalk:
         # get path table
         @routes.get("/api/v1/path-table")
         async def index(request):
-
-            # get path table, making sure hash and via are in hex as json_response can't serialize bytes
-            path_table = []
-            for path in self.reticulum.get_path_table():
-                path["hash"] = path["hash"].hex()
-                path["via"] = path["via"].hex()
-                path_table.append(path)
-
             return web.json_response({
-                "path_table": path_table,
-            })
+                "path_table": self.reticulum.get_path_table(),
+            }, dumps=dump_reticulum_json)
 
         # request paths from the network for all recently announced destinations.
         # reticulum only learns routes lazily (when it hears an announce or a path is
@@ -3200,7 +3192,10 @@ class Crosstalk:
             "lxmf_inbound_stamp_cost": self.config.lxmf_inbound_stamp_cost.get(),
             "lxmf_enforce_inbound_stamp_cost": self.config.lxmf_enforce_inbound_stamp_cost.get(),
             "lxmf_local_propagation_node_enabled": self.config.lxmf_local_propagation_node_enabled.get(),
-            "lxmf_local_propagation_node_address_hash": self.message_router.propagation_destination.hexhash,
+            # LXMF creates the propagation destination only when the node is enabled.
+            "lxmf_local_propagation_node_address_hash": RNS.Destination.hash_from_name_and_identity(
+                "lxmf.propagation", self.identity
+            ).hex(),
             "lxmf_preferred_propagation_node_destination_hash": self.config.lxmf_preferred_propagation_node_destination_hash.get(),
             "lxmf_preferred_propagation_node_auto_sync_interval_seconds": self.config.lxmf_preferred_propagation_node_auto_sync_interval_seconds.get(),
             "lxmf_preferred_propagation_node_last_synced_at": self.config.lxmf_preferred_propagation_node_last_synced_at.get(),

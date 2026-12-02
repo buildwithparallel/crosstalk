@@ -18,8 +18,8 @@ FROM python:3.11-bookworm
 WORKDIR /app
 
 # Install Python deps
-COPY ./requirements.txt .
-RUN pip install -r requirements.txt
+COPY ./requirements-release.txt .
+RUN pip install --no-deps -r requirements-release.txt && pip check
 
 # Copy prebuilt frontend
 COPY --from=build-frontend /src/public public
