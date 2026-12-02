@@ -41,6 +41,11 @@ git tag -a v2.3.2 -m "Crosstalk v2.3.2"
 git push origin v2.3.2
 ```
 
+If GitHub does not start **Build and Release** after the tag push, dispatch
+that workflow on `master` with the existing tag and the successful **Release
+Preflight** run ID. The workflow verifies that the preflight passed on the
+tagged commit and builds that commit on every platform.
+
 The release workflow produces clearly named downloads:
 
 - `Crosstalk-vX.Y.Z-macOS-Apple-Silicon.dmg` — Macs with M1/M2/M3/M4 chips
