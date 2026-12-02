@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { instanceOptions } = require('../electron/instance-options');
+const { instanceOptions, prepareIsolatedInstance, firstFreePort, isolatedProcessArgs } = require('../electron/instance-options');
 
 test('normal launch keeps the default port and profile', () => {
     const options = instanceOptions(['/Applications/Crosstalk']);
@@ -29,6 +31,35 @@ test('equals-style options work and the last port wins', () => {
     const options = instanceOptions(['Crosstalk', '--port=9337', '--port=9342', '--storage-dir=/tmp/duo2']);
     assert.equal(options.port, 9342);
     assert.equal(options.label, 'duo2');
+});
+
+test('new window gets its own directory, port, and reticulum stack', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'crosstalk-instances-'));
+    fs.mkdirSync(path.join(home, '.crosstalk-instances', 'instance-2'), { recursive: true });
+
+    const prepared = prepareIsolatedInstance(home);
+    assert.equal(path.basename(prepared.storageDir), 'instance-3');
+    assert.equal(prepared.reticulumDir, path.join(prepared.storageDir, '.reticulum'));
+
+    const config = fs.readFileSync(path.join(prepared.reticulumDir, 'config'), 'utf8');
+    assert.match(config, /share_instance = No/);
+    assert.match(config, /instance_name = instance-3/);
+    assert.match(config, /enabled = false/);
+
+    const port = await firstFreePort(9338, async (candidate) => candidate !== 9338 && candidate !== 9339);
+    assert.equal(port, 9340);
+
+    assert.deepEqual(isolatedProcessArgs({
+        appPath: '/project/crosstalk',
+        port,
+        storageDir: prepared.storageDir,
+        reticulumDir: prepared.reticulumDir,
+    }), [
+        '/project/crosstalk',
+        '--port', '9340',
+        '--storage-dir', prepared.storageDir,
+        '--reticulum-config-dir', prepared.reticulumDir,
+    ]);
 });
 
 test('invalid ports are rejected before starting a backend', () => {

@@ -2,7 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell, systemPreferences, Menu } = 
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('node:path');
-const { instanceOptions } = require('./instance-options');
+const { instanceOptions, prepareIsolatedInstance, firstFreePort, isolatedProcessArgs } = require('./instance-options');
 
 const instance = instanceOptions(process.argv, process.defaultApp);
 if(instance.userData){
@@ -229,6 +229,8 @@ function escapeHtml(value) {
 }
 
 app.whenReady().then(async () => {
+
+    installApplicationMenu();
 
     // use the branded dock icon in dev mode (packaged builds get it from electron-builder)
     if(process.platform === "darwin" && app.dock){
@@ -491,6 +493,49 @@ async function restartBackend(returnRoute = null) {
         isRestartingBackend = false;
     }
 
+}
+
+function installApplicationMenu() {
+    const template = [];
+
+    if(process.platform === 'darwin'){
+        template.push({ role: 'appMenu' });
+    }
+
+    template.push({
+        label: 'Run',
+        submenu: [
+            {
+                label: 'New Window',
+                accelerator: 'CmdOrCtrl+N',
+                click: () => {
+                    openIsolatedInstance().catch((error) => {
+                        dialog.showErrorBox('Could not open a new Crosstalk window', error.message ?? String(error));
+                    });
+                },
+            },
+        ],
+    });
+    template.push({ role: 'editMenu' });
+    template.push({ role: 'viewMenu' });
+    template.push({ role: 'windowMenu' });
+
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+async function openIsolatedInstance() {
+    const prepared = prepareIsolatedInstance(app.getPath('home'));
+    const port = await firstFreePort(instance.port + 1);
+    const child = spawn(process.execPath, isolatedProcessArgs({
+        appPath: process.defaultApp ? process.argv[1] : null,
+        port,
+        storageDir: prepared.storageDir,
+        reticulumDir: prepared.reticulumDir,
+    }), {
+        detached: true,
+        stdio: 'ignore',
+    });
+    child.unref();
 }
 
 function quit() {
