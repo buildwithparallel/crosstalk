@@ -123,6 +123,16 @@ def is_interface_config_enabled(interface_config: dict) -> bool:
     return value in ("on", "yes", "true")
 
 
+def dump_interface_stats(payload):
+    """Represent Reticulum's binary identifiers as hex strings in the API."""
+    def encode_binary(value):
+        if isinstance(value, bytes):
+            return value.hex()
+        raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+    return json.dumps(payload, default=encode_binary)
+
+
 def ensure_dedicated_reticulum_instance(reticulum_config_dir):
     # Crosstalk must own its own Reticulum stack so interface config changes actually take effect.
     # With share_instance enabled, it can attach to another app's stale shared instance instead.
@@ -2209,22 +2219,7 @@ class Crosstalk:
         @routes.get("/api/v1/interface-stats")
         async def index(request):
 
-            # get interface stats
             interface_stats = self.reticulum.get_interface_stats()
-
-            # ensure transport_id is hex as json_response can't serialize bytes
-            if "transport_id" in interface_stats:
-                interface_stats["transport_id"] = interface_stats["transport_id"].hex()
-
-            # ensure network_id is hex as json_response can't serialize bytes
-            if "network_id" in interface_stats and interface_stats["network_id"] is not None:
-                interface_stats["network_id"] = interface_stats["network_id"].hex()
-
-            # ensure probe_responder is hex as json_response can't serialize bytes
-            if "probe_responder" in interface_stats and interface_stats["probe_responder"] is not None:
-                interface_stats["probe_responder"] = interface_stats["probe_responder"].hex()
-            
-            # ensure ifac_signature is hex as json_response can't serialize bytes
             configured_interfaces = self.reticulum.config.get("interfaces", {})
             for interface in interface_stats["interfaces"]:
 
@@ -2275,18 +2270,9 @@ class Crosstalk:
                     interface["status"] = False
                     interface["bitrate"] = 0
 
-                if "parent_interface_name" in interface and interface["parent_interface_name"] is not None:
-                    interface["parent_interface_hash"] = interface["parent_interface_hash"].hex()
-
-                if "ifac_signature" in interface and interface["ifac_signature"]:
-                    interface["ifac_signature"] = interface["ifac_signature"].hex()
-
-                if "hash" in interface and interface["hash"]:
-                    interface["hash"] = interface["hash"].hex()
-
             return web.json_response({
                 "interface_stats": interface_stats,
-            })
+            }, dumps=dump_interface_stats)
 
         # get Reticulum infrastructure discovered from signed interface advertisements
         # serve recent rns log lines
