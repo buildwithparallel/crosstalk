@@ -5,6 +5,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import traceback
@@ -157,7 +158,9 @@ def check_packaged_backend(project, temp, server):
 
 def main():
     project = Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="crosstalk-release-") as directory:
+    # Windows can keep files locked briefly after the backend stops. Leftover
+    # temporary files must not fail a release whose checks have all passed.
+    with tempfile.TemporaryDirectory(prefix="crosstalk-release-", ignore_cleanup_errors=True) as directory:
         temp = Path(directory)
         configdir = temp / "peer-reticulum"
         write_reticulum_config(
@@ -173,7 +176,13 @@ def main():
             traceback.print_exc()
             return 1
         finally:
+            # Reticulum's exit handler points stdout and stderr at os.devnull,
+            # which would hide any later error.
+            stdout, stderr = sys.stdout, sys.stderr
             reticulum.exit_handler()
+            sys.stdout, sys.stderr = stdout, stderr
+    if os.path.exists(directory):
+        print(f"Note: some temporary files could not be removed from {directory}")
     return 0
 
 
