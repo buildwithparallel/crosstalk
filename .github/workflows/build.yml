@@ -95,6 +95,17 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      # The published v2.6.4 tag predates this test fixture correction. Build
+      # the tagged app code and use the portable assertion from this workflow.
+      - name: Load portable Windows regression fixture for v2.6.4
+        if: github.event_name == 'workflow_dispatch' && needs.validate_release.outputs.tag == 'v2.6.4'
+        shell: bash
+        env:
+          WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$WORKFLOW_COMMIT"
+          git show "${WORKFLOW_COMMIT}:tests/test_electron_instances.cjs" > tests/test_electron_instances.cjs
+
       - name: Run regression tests
         run: npm test
 

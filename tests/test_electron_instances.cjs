@@ -15,7 +15,7 @@ test('packaged profiles use separate endpoints and desktop storage', () => {
     assert.equal(first.backendOrigin, 'http://localhost:9341');
     assert.equal(second.backendOrigin, 'http://localhost:9342');
     assert.notEqual(first.userData, second.userData);
-    assert.equal(first.userData, path.join('/tmp/duo1', 'desktop'));
+    assert.equal(first.userData, path.resolve('/tmp/duo1', 'desktop'));
     assert.equal(first.label, 'duo1');
 });
 
