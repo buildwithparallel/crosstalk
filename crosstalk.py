@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import shutil
+import signal
 import sys
 import threading
 import time
@@ -4570,6 +4571,11 @@ class NomadnetFileDownloader(NomadnetDownloader):
 
 
 def main():
+
+    # Frozen interpreters can inherit the default SIGPIPE handler. Keep serving
+    # if a browser closes a connection while an asset is being sent.
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_IGN)
 
     # parse command line args
     parser = argparse.ArgumentParser(description="Crosstalk")

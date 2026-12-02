@@ -61,6 +61,7 @@ def check_frontend(origin):
     asset = re.search(r'<script type="module"[^>]+src="([^"]+)"', html)
     assert asset, "Packaged index did not include a frontend JavaScript entry point"
     with urlopen(origin + asset.group(1), timeout=3) as response:
+        # Close early to exercise browsers abandoning an in-flight download.
         assert response.read(1), "Packaged frontend JavaScript was empty"
 
 
@@ -138,6 +139,9 @@ def check_packaged_backend(project, temp, server):
             check_profile(origin)
             check_peer(origin, server)
         except Exception:
+            status = backend.poll()
+            if status is not None:
+                print(f"Packaged Crosstalk exited with status {status}")
             log.seek(0)
             print(log.read().decode("utf-8", errors="replace")[-5000:])
             raise
