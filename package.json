@@ -1,6 +1,6 @@
 {
   "name": "crosstalk",
-  "version": "2.6.4",
+  "version": "2.6.5",
   "desktopName": "crosstalk",
   "description": "Field-focused Reticulum messaging with native Iridium IMT support",
   "author": "Build with Parallel",
